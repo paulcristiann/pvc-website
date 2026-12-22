@@ -20,6 +20,34 @@ const shortRole = (role: string) => role.replace(' · Top 3%', '');
       <div>
         <h1 id="intro-title">{profile.headline}</h1>
         {profile.intro.map((line, i) => <p class:list={['lead', { 'lead-small': i > 0 }]}>{line}</p>)}
+        <a class="try" href="/ios/">
+          <svg viewBox="0 0 34 48" width="34" height="48" aria-hidden="true">
+            <defs>
+              <linearGradient id="try-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2f5f8d" />
+                <stop offset=".5" stop-color="#c98f86" />
+                <stop offset=".8" stop-color="#f8d3a6" />
+              </linearGradient>
+              <clipPath id="try-screen"><rect x="2" y="2" width="30" height="44" rx="6" /></clipPath>
+            </defs>
+            <rect width="34" height="48" rx="8" fill="#17181b" />
+            <g clip-path="url(#try-screen)">
+              <rect width="34" height="48" fill="url(#try-sky)" />
+              <path d="M0 31l7-4 6 3 8-5 13 5v18H0Z" fill="#8c7890" />
+              <path d="M0 38 20 19l14 14v15H0Z" fill="#17293b" />
+              <path d="m20 19 14 14v15H19l2-10-3-8Z" fill="#2f4660" />
+            </g>
+            <rect x="12" y="4.500" width="10" height="3" rx="1.500" fill="#000" />
+            <rect x="9" y="11" width="16" height="4" rx="2" fill="#fff" fill-opacity=".92" />
+          </svg>
+          <span>
+            <span class="try-title">
+              Use this site like an <span class="try-phone">iPhone</span><span class="try-pad">iPad</span>
+              <span class="try-arrow" aria-hidden="true">→</span>
+            </span>
+            <span class="try-sub">An experiment: the same work, as apps you can open and play with.</span>
+          </span>
+        </a>
       </div>
     </section>
 
@@ -172,6 +200,69 @@ const shortRole = (role: string) => role.replace(' · Top 3%', '');
   .lead-small {
     font-size: 1rem;
     margin-top: 12px;
+  }
+  .try {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: fit-content;
+    margin-top: 24px;
+    padding: 12px 20px 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    text-decoration: none;
+    transition: border-color 0.2s;
+  }
+  .try svg {
+    flex: none;
+    transition: transform 0.3s ease-out;
+  }
+  .try-title,
+  .try-sub {
+    display: block;
+  }
+  .try-title {
+    font-weight: 500;
+  }
+  .try-sub {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .try-arrow {
+    display: inline-block;
+    margin-left: 4px;
+    transition: transform 0.3s ease-out;
+  }
+  .try:hover {
+    border-color: var(--accent);
+  }
+  .try:hover .try-title {
+    color: var(--accent);
+  }
+  .try:hover svg {
+    transform: rotate(-5deg) scale(1.06);
+  }
+  .try:hover .try-arrow {
+    transform: translateX(3px);
+  }
+  /* Same breakpoints /ios/ uses to pick its layout */
+  .try-phone {
+    display: none;
+  }
+  @media (max-width: 759px), (max-height: 599px) {
+    .try-phone {
+      display: inline;
+    }
+    .try-pad {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .try svg,
+    .try-arrow {
+      transition: none;
+    }
   }
   .plain a {
     color: var(--text);
