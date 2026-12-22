@@ -1,0 +1,78 @@
+---
+// App icons. Drawn for this page, apart from the real App Store icons
+// already in /public/icons.
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+
+const images: Record<string, string> = {
+  nearby: '/icons/nearbychat.jpg',
+  'ai-filter': '/icons/ai-filter.jpg',
+  'Property Finder': '/icons/property-finder.jpg',
+  'M&S': '/icons/ms.jpg',
+  GlowUp: '/icons/glowup.svg',
+  'Video Widget': '/icons/videowidget.svg',
+};
+
+const bg: Record<string, [string, string]> = {
+  'cursuri-ici': ['#4d8df0', '#1d4fae'],
+  wecare: ['#27c3a0', '#087561'],
+  projects: ['#3aa0ff', '#0a5fe0'],
+  about: ['#f4efe6', '#d9d0c0'],
+  experience: ['#ffffff', '#f1f0ec'],
+  security: ['#3a4148', '#171b1f'],
+  writing: ['#ff9f45', '#e8650f'],
+  credentials: ['#2b2b2f', '#0d0d0f'],
+  messages: ['#62e36f', '#18b933'],
+  mail: ['#4cb8ff', '#1470ee'],
+  browser: ['#fefefe', '#e3e8ee'],
+  tictactoe: ['#ff7f86', '#cf3352'],
+  settings: ['#a3a7ae', '#5d626b'],
+};
+const glyph: Record<string, string> = {
+  'cursuri-ici':
+    '<path d="M30 20h29l13 13v45a4 4 0 0 1-4 4H30a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z" fill="#fff"/><path d="M59 20v13h13" fill="#bcd4fa"/><path d="M35 42h28M35 51h19" stroke="#a9c3ee" stroke-width="4" stroke-linecap="round"/><path d="M34 70c5-10 9-10 8-3s5 3 8-1 4 5 13-1" stroke="#1d4fae" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  wecare:
+    '<g fill="#fff"><ellipse cx="28" cy="46" rx="8" ry="10.5" transform="rotate(-24 28 46)"/><ellipse cx="42" cy="31" rx="8.5" ry="11.5" transform="rotate(-6 42 31)"/><ellipse cx="59" cy="31" rx="8.500" ry="11.5" transform="rotate(6 59 31)"/><ellipse cx="73" cy="46" rx="8" ry="10.5" transform="rotate(24 73 46)"/><path d="M50.500 48c10 0 21 13 21 22 0 7-5 10-11 9-4-.6-6-1.500-10-1.500s-6 .9-10 1.500c-6 1-11-2-11-9 0-9 11-22 21-22Z"/></g>',
+  projects:
+    '<g fill="#fff"><rect x="23" y="23" width="24" height="24" rx="7"/><rect x="23" y="53" width="24" height="24" rx="7"/><rect x="53" y="53" width="24" height="24" rx="7"/><rect x="54" y="20" width="24" height="24" rx="7" transform="rotate(14 66 32)" fill-opacity=".72"/></g>',
+  about:
+    '<circle cx="50" cy="39" r="15" fill="#6f665a"/><path d="M20 84c2-17 14-26 30-26s28 9 30 26Z" fill="#6f665a"/>',
+  experience:
+    '<rect width="100" height="25" fill="#ffc72e"/><path d="M0 25h100" stroke="#e0a800" stroke-width="1.500"/><g stroke="#c9c6be" stroke-width="4" stroke-linecap="round"><path d="M20 43h60M20 58h60M20 73h38"/></g>',
+  security:
+    '<path d="M50 18 76 27v21c0 17-11 28-26 34-15-6-26-17-26-34V27Z" fill="#37d284"/><path d="M50 18v64c-15-6-26-17-26-34V27Z" fill="#fff" fill-opacity=".18"/><circle cx="50" cy="44" r="7.500" fill="#171b1f"/><path d="m46.500 47-2 16h11l-2-16Z" fill="#171b1f"/>',
+  writing:
+    '<path d="M49 32c-8-7-19-8-30-7v44c11-1 22 0 30 7Z" fill="#fff"/><path d="M51 32c8-7 19-8 30-7v44c-11-1-22 0-30 7Z" fill="#fff" fill-opacity=".82"/>',
+  credentials:
+    '<rect x="17" y="24" width="66" height="34" rx="7" fill="#f2b632"/><rect x="17" y="34" width="66" height="34" rx="7" fill="#ef5a5a"/><rect x="17" y="44" width="66" height="34" rx="7" fill="#3f8cff"/><path d="M17 56h21c2 0 3 1 4 3 1 4 4 6 8 6s7-2 8-6c1-2 2-3 4-3h21v17a7 7 0 0 1-7 7H24a7 7 0 0 1-7-7Z" fill="#d9d9de"/>',
+  messages:
+    '<path d="M50 21c19 0 33 12 33 27S69 75 50 75c-4 0-7-.4-10-1.300-4 3-9 5.300-15 5.800 3-3 4.500-6.500 5-10C21.500 64.500 17 57 17 48c0-15 14-27 33-27Z" fill="#fff"/>',
+  mail: '<rect x="16" y="27" width="68" height="47" rx="8" fill="#fff"/><path d="m20 33 25 22c3 2.600 7 2.600 10 0l25-22" stroke="#1f7df0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  browser:
+    '<circle cx="50" cy="50" r="36" fill="#1b83f2"/><g fill="none" stroke="#fff" stroke-width="3.500"><ellipse cx="50" cy="50" rx="15" ry="36"/><path d="M14 50h72M20 31h60M20 69h60"/></g>',
+  tictactoe:
+    '<g fill="none" stroke="#fff" stroke-linecap="round"><path d="M39 20v60M61 20v60M20 39h60M20 61h60" stroke-width="3" stroke-opacity=".55"/><path d="m23 23 9 9m0-9-9 9M68 68l9 9m0-9-9 9" stroke-width="5.500"/><circle cx="50" cy="50" r="6.500" stroke-width="5.500"/></g>',
+  settings:
+    '<g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M22 33h56M22 50h56M22 67h56" stroke-opacity=".6"/></g><g fill="#fff"><circle cx="62" cy="33" r="8.500"/><circle cx="36" cy="50" r="8.500"/><circle cx="55" cy="67" r="8.500"/></g>',
+};
+---
+
+{
+  id === 'clients' ? (
+    <span class="icon icon-folder" aria-hidden="true">
+      {['Property Finder', 'M&S', 'GlowUp', 'Video Widget'].map((n) => (
+        <img src={images[n]} alt="" loading="lazy" decoding="async" draggable="false" />
+      ))}
+    </span>
+  ) : images[id] ? (
+    <span class="icon" aria-hidden="true">
+      <img src={images[id]} alt="" decoding="async" draggable="false" />
+    </span>
+  ) : (
+    <span class="icon" style={`background:linear-gradient(${bg[id]?.join(',')})`} aria-hidden="true">
+      <svg viewBox="0 0 100 100" set:html={glyph[id]} />
+    </span>
+  )
+}
