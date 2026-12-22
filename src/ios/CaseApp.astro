@@ -1,0 +1,101 @@
+---
+import type { CaseStudy } from '../data/work';
+import { claims } from '../data/confirm';
+import Tbc from '../components/Tbc.astro';
+import AppIcon from './AppIcon.astro';
+import Glyph from './Glyph.astro';
+import Demo from './Demo.astro';
+import type { App } from './registry';
+
+interface Props {
+  c: CaseStudy;
+  app: App;
+}
+const { c, app } = Astro.props;
+const canLink = !c.nameClaim || claims[c.nameClaim].confirmed;
+const tabs = [
+  { id: 'overview', label: 'Overview', g: 'info' },
+  { id: 'built', label: 'Built', g: 'hammer' },
+  { id: 'demo', label: 'Demo', g: 'play' },
+  { id: 'outcome', label: 'Outcome', g: 'check' },
+];
+---
+
+<div class="tabbed" data-tabs>
+  <div class="tab-panel scroll" data-pane="overview">
+    <header class="case-hero">
+      <AppIcon id={app.id} />
+      <div>
+        <p class="case-name"><Tbc claim={c.nameClaim}>{c.name}</Tbc></p>
+        <h2>{c.headline}</h2>
+      </div>
+    </header>
+    <p class="case-pitch">{c.pitch}</p>
+    {
+      canLink && (
+        <div class="btn-row">
+          <a class="btn" href={c.url} target="_blank" rel="noopener">{c.visit.cta}</a>
+          {c.visit.secondary && (
+            <a class="btn btn-soft" href={c.visit.secondary.url} target="_blank" rel="noopener">
+              {c.visit.secondary.label}
+            </a>
+          )}
+        </div>
+      )
+    }
+    <dl class="group facts">
+      <div class="cell"><dt>Role</dt><dd><Tbc claim={c.roleClaim}>{c.role}</Tbc></dd></div>
+      <div class="cell"><dt>Type</dt><dd>{c.kind}</dd></div>
+      <div class="cell"><dt>Industry</dt><dd>{c.sector}</dd></div>
+    </dl>
+    <h3 class="group-label">{c.clientHeading ?? 'Client'}</h3>
+    <div class="group"><p class="cell cell-text"><Tbc claim={c.nameClaim}>{c.client}</Tbc></p></div>
+    <h3 class="group-label">The problem</h3>
+    <div class="group">
+      <p class="cell cell-text">{c.challenge.intro}</p>
+      <ul>{c.challenge.needs.map((n) => <li class="cell cell-text need">{n}</li>)}</ul>
+    </div>
+  </div>
+
+  <div class="tab-panel scroll" data-pane="built" hidden>
+    <h2 class="large-title">What I built</h2>
+    {
+      c.delivered.map((g) => (
+        <>
+          <h3 class="group-label">{g.title}</h3>
+          <ul class="group">
+            {g.items.map((it) => (
+              <li class="cell cell-text tick"><Glyph n="check" /><span>{it}</span></li>
+            ))}
+          </ul>
+        </>
+      ))
+    }
+  </div>
+
+  <div class="tab-panel scroll" data-pane="demo" hidden>
+    <Demo slug={c.slug} />
+  </div>
+
+  <div class="tab-panel scroll" data-pane="outcome" hidden>
+    <h2 class="large-title">Outcome</h2>
+    <ul class="outcomes">
+      {c.results.map((r) => <li><h3>{r.title}</h3><p>{r.body}</p></li>)}
+    </ul>
+    <h3 class="group-label">How it holds up</h3>
+    <ul class="group">
+      {c.howIBuild.map((b) => <li class="cell cell-text"><strong>{b.title}</strong><span>{b.body}</span></li>)}
+    </ul>
+  </div>
+
+  <div class="tabbar glass" role="tablist" aria-label={`${app.name} sections`}>
+    {
+      tabs.map((t, i) => (
+        <button type="button" role="tab" data-tab={t.id} aria-selected={i === 0 ? 'true' : 'false'}>
+          <Glyph n={t.g} />
+          <span>{t.label}</span>
+        </button>
+      ))
+    }
+  </div>
+</div>

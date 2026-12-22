@@ -1,0 +1,30 @@
+---
+import { wallpapers } from './wallpapers';
+interface Props {
+  only?: string;
+}
+const { only } = Astro.props;
+const list = only ? wallpapers.filter((w) => w.id === only) : wallpapers;
+---
+
+{
+  list.map((w) => (
+    <div class="wp" data-wp={w.id} aria-hidden="true">
+      <svg class="wp-back" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        {w.stars && (
+          <g class="wp-stars">
+            <use href="#stars" />
+          </g>
+        )}
+        {w.sun && <circle class="wp-sun" cx={w.sun.x} cy={w.sun.y} r={w.sun.r} />}
+        {w.layers.map((_, i) => <use href={`#${w.id}-${i + 1}`} style={`fill:var(--w${i + 1})`} />)}
+      </svg>
+      {w.peak && !only && (
+        <svg class="wp-peak" viewBox="-100 0 1100 1400" preserveAspectRatio="xMidYMin slice">
+          <use href="#peak" />
+          <use href="#peak-lit" class="wp-lit" />
+        </svg>
+      )}
+    </div>
+  ))
+}

@@ -1,0 +1,562 @@
+---
+// Experiment: the site as a phone / tablet home screen.
+// Not linked from the main site and kept out of the index; the plain
+// site at / stays the canonical version. All content comes from src/data.
+import '../ios/ios.css';
+import AppIcon from '../ios/AppIcon.astro';
+import CaseApp from '../ios/CaseApp.astro';
+import Glyph from '../ios/Glyph.astro';
+import Wallpaper from '../ios/Wallpaper.astro';
+import { lit, peak, stars, wallpapers } from '../ios/wallpapers';
+import { apps, appById, caseApps, clients, dock, jobs, pageOne, pageTwo, publications, searchIndex, venueName, year } from '../ios/registry';
+import { profile, certifications, education, security } from '../data/portfolio';
+import { caseStudies, process as processNote } from '../data/work';
+import { pendingClaims } from '../data/confirm';
+
+// Same guard as Layout.astro: never publish unconfirmed claims.
+if (import.meta.env.PROD && pendingClaims.length && process.env.ALLOW_UNCONFIRMED !== '1') {
+  throw new Error('Unconfirmed claims would go live. See src/data/confirm.ts.');
+}
+
+const title = `${profile.name} · Home Screen`;
+const canonical = new URL('/', Astro.site);
+const whatsapp = `https://wa.me/${profile.whatsappNumber}`;
+const initials = profile.name.split(' ').map((w) => w[0]).join('');
+const isLatinRo = (t: string) => /[ăâîșț]|casele/i.test(t);
+const labelOf = (id: string) => (id === 'clients' ? 'Client teams' : appById(id).name);
+
+const highlights = caseApps.flatMap(({ c, app }) => c.results.slice(0, 2).map((r) => ({ ...r, app })));
+const notices = [
+  { app: 'nearby', from: 'Nearby', ...caseStudies.find((c) => c.slug === 'nearby')!.results[0] },
+  { app: 'wecare', from: 'WeCare', ...caseStudies.find((c) => c.slug === 'wecare')!.results[1] },
+  { app: 'about', from: profile.name, title: profile.headline, body: profile.intro[0] },
+];
+const securityGlyphs = ['eye', 'shield', 'search', 'key', 'server'];
+const questions = ['What do you do?', 'How do you work?', 'Security background?', 'What have you built?', 'How do I reach you?'];
+
+// Spring curves for CSS, sampled from a damped oscillator.
+const spring = (damping: number, freq: number, n = 40) =>
+  `linear(${Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const wd = freq * Math.sqrt(1 - damping * damping);
+    const x = 1 - Math.exp(-damping * freq * t) * (Math.cos(wd * t) + ((damping * freq) / wd) * Math.sin(wd * t));
+    return i === n ? 1 : +x.toFixed(4);
+  }).join(',')})`;
+const springVars = `:root{--spring:${spring(0.86, 9)};--bounce:${spring(0.62, 11)}}`;
+---
+
+<!doctype html>
+<html lang="en" data-scheme="light" data-form="phone" data-stage="lock">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content={`${profile.name}’s site as a home screen you can poke at.`} />
+    <meta name="theme-color" content="#20344a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content={profile.name} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>{title}</title>
+    <style is:inline set:html={springVars}></style>
+    <script is:inline>
+      // Set form factor, scheme and wallpaper before first paint.
+      (() => {
+        const d = document.documentElement;
+        let s = {};
+        try { s = JSON.parse(localStorage.getItem('ios') || '{}'); } catch {}
+        const small = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 760;
+        d.dataset.form = small ? 'phone' : s.form || 'pad';
+        d.dataset.real = small ? 'yes' : 'no';
+        const dark = s.scheme === 'dark' || ((!s.scheme || s.scheme === 'auto') && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.dataset.scheme = dark ? 'dark' : 'light';
+        d.dataset.wallpaper = s.wallpaper || 'carpati';
+        d.dataset.motion = s.motion || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full');
+        if (s.text) d.style.setProperty('--ts', s.text);
+        if (location.hash.length > 1) d.dataset.stage = 'home';
+      })();
+    </script>
+    <noscript>
+      <style is:inline>
+        #device { display: none !important; }
+        .nojs { max-width: 36rem; margin: 20vh auto; padding: 0 24px; font: 18px/1.5 system-ui, sans-serif; color: #fff; }
+        .nojs a { color: inherit; }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <noscript>
+      <p class="nojs">This version of the site needs JavaScript. Everything in it is also on <a href="/">the regular site</a>.</p>
+    </noscript>
+
+    <!-- Wallpaper shapes, drawn once and reused everywhere -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <g id="stars">{stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} />)}</g>
+        <path id="peak" d={peak} />
+        <path id="peak-lit" d={lit} />
+        {wallpapers.flatMap((w) => w.layers.map((d, i) => <path id={`${w.id}-${i + 1}`} d={d} />))}
+      </defs>
+    </svg>
+
+    <div id="backdrop" aria-hidden="true"><Wallpaper /></div>
+
+    <main id="device">
+      <h1 class="sr-only">{profile.name}, {profile.role}</h1>
+      <div id="wallpaper" aria-hidden="true"><Wallpaper /></div>
+
+      <!-- Home screen -->
+      <div id="home">
+        <div id="pages" tabindex="-1">
+          <section class="page" aria-label="Page 1">
+            <button type="button" class="widget w-profile" data-open="about">
+              <span class="w-face">
+                <span class="avatar" aria-hidden="true">{initials}</span>
+                <span class="w-headline">{profile.headline}</span>
+                <span class="w-sub">{profile.location}</span>
+              </span>
+              <span class="w-name">{profile.name}</span>
+            </button>
+            {
+              pageOne.map((id) => (
+                <button type="button" class="app-btn" data-open={id} data-cell={id}>
+                  <AppIcon id={id} />
+                  <span class="app-label">{labelOf(id)}</span>
+                </button>
+              ))
+            }
+            <button type="button" class="widget w-clock w-small tall-only" data-open="about" aria-label="Clock, Bucharest">
+              <span class="w-face">
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <text x={50 + 37 * Math.sin((i + 1) * 0.5236)} y={50 - 37 * Math.cos((i + 1) * 0.5236)}>{i + 1}</text>
+                  ))}
+                  <g id="hand-h"><path d="M50 54V29" /></g>
+                  <g id="hand-m"><path d="M50 55V17" /></g>
+                  <g id="hand-s"><path d="M50 58V14" /></g>
+                  <circle cx="50" cy="50" r="2.4" />
+                </svg>
+              </span>
+              <span class="w-name">Bucharest</span>
+            </button>
+            <button type="button" class="widget w-paper w-small tall-only" data-open="writing">
+              <span class="w-face">
+                <span class="w-kicker">Latest paper</span>
+                <span class="w-title">{publications[0].title.split(':')[0]}</span>
+                <span class="w-sub">{year(publications[0].venue)}</span>
+              </span>
+              <span class="w-name">Writing</span>
+            </button>
+          </section>
+          <section class="page" aria-label="Page 2">
+            <div class="widget w-stack" role="group" aria-label="Project outcomes">
+              <div class="w-face" id="stack">
+                {
+                  highlights.map((h, i) => (
+                    <button type="button" class="stack-card" data-open={h.app.id} data-pane="outcome" tabindex={i ? -1 : 0} style={`--a:${h.app.accent}`}>
+                      <AppIcon id={h.app.id} />
+                      <span>
+                        <span class="w-kicker">{h.app.name}</span>
+                        <span class="w-title">{h.title}</span>
+                        <span class="w-sub">{h.body}</span>
+                      </span>
+                    </button>
+                  ))
+                }
+              </div>
+              <div class="stack-dots" aria-hidden="true">{highlights.map((_, i) => <i class:list={[{ on: i === 0 }]} />)}</div>
+              <span class="w-name">Outcomes</span>
+            </div>
+            {
+              pageTwo.map((id) => (
+                <button type="button" class="app-btn" data-open={id} data-cell={id}>
+                  <AppIcon id={id} />
+                  <span class="app-label">{labelOf(id)}</span>
+                </button>
+              ))
+            }
+          </section>
+        </div>
+        <div id="home-foot">
+          <button type="button" id="search-pill" class="glass" aria-label="Search">
+            <span class="pill-search"><Glyph n="search" /> Search</span>
+            <span class="pill-dots" aria-hidden="true"><i class="on"></i><i></i></span>
+          </button>
+          <button type="button" id="jiggle-done" class="glass">Done</button>
+        </div>
+      </div>
+
+      <!-- App windows -->
+      <div id="windows">
+        {
+          apps.map((a) => (
+            <section class="win" id={`win-${a.id}`} data-app={a.id} data-w={a.size[0]} data-h={a.size[1]} data-title={a.name} aria-label={a.name} tabindex="-1" style={`--accent:${a.accent}`} hidden>
+              <div class="app">
+                <header class="win-bar">
+                  <div class="lights">
+                    <button type="button" data-win="close" aria-label={`Close ${a.name}`} />
+                    <button type="button" data-win="min" aria-label={`Minimise ${a.name}`} />
+                    <button type="button" data-win="max" aria-label={`Resize ${a.name} to full screen`} />
+                  </div>
+                  <span class="win-title">{a.name}</span>
+                </header>
+                <div class="app-body">
+                  {caseApps.filter((x) => x.app.id === a.id).map((x) => <CaseApp c={x.c} app={x.app} />)}
+
+                  {a.id === 'projects' && (
+                    <div class="scroll">
+                      <h2 class="large-title">Projects</h2>
+                      <ul class="cards">
+                        {caseApps.map(({ c, app }) => (
+                          <li>
+                            <button type="button" class="card" data-open={app.id} style={`--a:${app.accent}`}>
+                              <span class="card-art"><span class="card-kind">{c.kind}</span><span class="card-head">{c.headline}</span></span>
+                              <span class="card-foot">
+                                <AppIcon id={app.id} />
+                                <span class="card-text"><strong>{app.name}</strong><span>{c.short}</span></span>
+                                <span class="get">Open</span>
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <h3 class="section-title">With client teams</h3>
+                      <ul class="group">
+                        {clients.map((x) => (
+                          <li>
+                            <a class="cell store-row" href={x.href} target="_blank" rel="noopener">
+                              <AppIcon id={x.name} />
+                              <span class="card-text"><strong>{x.label}</strong><span>{x.descriptor}</span></span>
+                              <span class="get">View<Glyph n="out" /></span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {a.id === 'about' && (
+                    <div class="scroll">
+                      <div class="contact-head">
+                        <span class="avatar" aria-hidden="true">{initials}</span>
+                        <h2>{profile.name}</h2>
+                        <p>{profile.role}</p>
+                      </div>
+                      <div class="contact-actions">
+                        <button type="button" data-open="messages"><Glyph n="bubble" /><span>Ask</span></button>
+                        <button type="button" data-open="mail"><Glyph n="mail" /><span>Mail</span></button>
+                        <a href={whatsapp} target="_blank" rel="noopener"><Glyph n="phone" /><span>WhatsApp</span></a>
+                      </div>
+                      <div class="group">{profile.intro.map((p) => <p class="cell cell-text">{p}</p>)}</div>
+                      <dl class="group facts stacked">
+                        <div class="cell"><dt>Email</dt><dd><a href={`mailto:${profile.email}`}>{profile.email}</a></dd></div>
+                        {profile.socials.map((s) => (
+                          <div class="cell"><dt>{s.label}</dt><dd><a href={s.href} target="_blank" rel="noopener">{s.href.replace(/^https:\/\/(www\.)?/, '')}</a></dd></div>
+                        ))}
+                        <div class="cell"><dt>Location</dt><dd>{profile.location}</dd></div>
+                      </dl>
+                      <h3 class="group-label">Background</h3>
+                      <div class="group"><p class="cell cell-text">{profile.about}</p></div>
+                    </div>
+                  )}
+
+                  {a.id === 'experience' && (
+                    <div class="split" data-split data-view="list">
+                      <nav class="split-list scroll" aria-label="Experience">
+                        <h2 class="large-title">Experience</h2>
+                        <div class="group">
+                          {jobs.map((j) => (
+                            <button type="button" class="cell note-row" data-goto={j.id}>
+                              <strong>{j.short}</strong><span>{j.role}</span>
+                            </button>
+                          ))}
+                          <button type="button" class="cell note-row" data-goto="process"><strong>Process</strong><span>How I work</span></button>
+                        </div>
+                      </nav>
+                      <div class="split-detail">
+                        <button type="button" class="back" data-back><Glyph n="back" />Experience</button>
+                        {jobs.map((j) => (
+                          <article class="note scroll" data-pane={j.id} hidden>
+                            <h2>{j.company}</h2>
+                            <p class="note-role">{j.role}</p>
+                            <p>{j.summary}</p>
+                            {j.highlights.length > 0 && <ul>{j.highlights.map((h) => <li>{h}</li>)}</ul>}
+                            {j.publications && <p><button type="button" class="inline-link" data-open="writing">Papers from this time are in Writing</button></p>}
+                            {!j.highlights.length && <p><button type="button" class="inline-link" data-open="projects">See the projects</button></p>}
+                          </article>
+                        ))}
+                        <article class="note scroll" data-pane="process" hidden><h2>Process</h2><p>{processNote}</p></article>
+                      </div>
+                    </div>
+                  )}
+
+                  {a.id === 'security' && (
+                    <div class="vault" data-locked="yes">
+                      <div class="scroll vault-body">
+                        <h2 class="large-title">Security</h2>
+                        <ul class="tiles">
+                          {security.map((s, i) => (
+                            <li style={`--i:${i}`}>
+                              <span class="tile-ic"><Glyph n={securityGlyphs[i] ?? 'shield'} /></span>
+                              <h3>{s.name}</h3>
+                              <p class="tile-where">{s.where}</p>
+                              <p>{s.description}</p>
+                            </li>
+                          ))}
+                        </ul>
+                        <div class="group">
+                          <p class="cell cell-text">
+                            {certifications.join(', ')}. <button type="button" class="inline-link" data-open="writing">Research on AI in cybersecurity and on credential integrity</button> is in Writing.
+                          </p>
+                        </div>
+                      </div>
+                      <div class="vault-cover">
+                        <Glyph n="lock" />
+                        <p class="vault-title">Security is locked</p>
+                        <p class="vault-text">Unlock to read. It’s only an animation, no camera involved.</p>
+                        <button type="button" class="btn" data-unlock>Unlock</button>
+                      </div>
+                      <div class="vault-alarm" role="alert" hidden>
+                        <Glyph n="shield" />
+                        <p class="vault-title">Jailbreak detected</p>
+                        <p class="vault-text">This app won’t run on a jailbroken device. I worked on runtime self-protection and jailbreak detection for real at Salt Bank.</p>
+                        <button type="button" class="btn" data-unjailbreak>Restore device</button>
+                      </div>
+                    </div>
+                  )}
+
+                  {a.id === 'writing' && (
+                    <div class="scroll">
+                      <h2 class="large-title">Writing</h2>
+                      <ul class="shelf">
+                        {publications.map((p, i) => (
+                          <li>
+                            <a href={p.href} target="_blank" rel="noopener" data-cover={i % 5}>
+                              <span class="cover" lang={isLatinRo(p.title) ? 'ro' : undefined}>
+                                <span class="cover-year">{year(p.venue)}</span>
+                                <span class="cover-title">{p.title}</span>
+                              </span>
+                              <span class="cover-venue">{venueName(p.venue)}</span>
+                              <span class="get">Read<Glyph n="out" /></span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {a.id === 'credentials' && (
+                    <div class="scroll">
+                      <h2 class="large-title">Wallet</h2>
+                      <ul class="passes" data-passes>
+                        <li><button type="button" class="pass" style="--p:#204ecf" aria-expanded="false">
+                          <span class="pass-top"><strong>Toptal</strong><span>Network</span></span><span class="pass-big">Top 3%</span>
+                          <span class="pass-row"><span>Role</span>{jobs.find((j) => j.short === 'Toptal')?.role.replace(' · Top 3%', '')}</span>
+                        </button></li>
+                        {certifications.map((x) => (
+                          <li><button type="button" class="pass" style="--p:#a8202c" aria-expanded="false">
+                            <span class="pass-top"><strong>{x.match(/\((.+)\)/)?.[1] ?? x}</strong><span>Certification</span></span><span class="pass-big">{x.replace(/\s*\(.+\)/, '')}</span>
+                            <span class="pass-row"><span>Holder</span>{profile.name}</span>
+                          </button></li>
+                        ))}
+                        {education.map((e, i) => (
+                          <li><button type="button" class="pass" style={`--p:${i ? '#4b5563' : '#17324f'}`} aria-expanded="false">
+                            <span class="pass-top"><strong>{e.school}</strong><span>{e.degree}</span></span><span class="pass-big">{e.field}</span>
+                            <span class="pass-row"><span>Holder</span>{profile.name}</span>
+                          </button></li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {a.id === 'messages' && (
+                    <div class="chat">
+                      <div class="chat-head"><span class="avatar" aria-hidden="true">{initials}</span><p>{profile.name}<span>Automatic replies, from this site</span></p></div>
+                      <ol class="chat-log scroll" aria-live="polite"></ol>
+                      <div class="chat-foot">
+                        <div class="chips">{questions.map((q) => <button type="button" data-ask={q}>{q}</button>)}</div>
+                        <form class="chat-form">
+                          <input type="text" placeholder="Ask about my work" aria-label="Ask about my work" autocomplete="off" maxlength="120" enterkeyhint="send" />
+                          <button type="submit" aria-label="Send"><Glyph n="up" /></button>
+                        </form>
+                      </div>
+                    </div>
+                  )}
+
+                  {a.id === 'mail' && (
+                    <form class="mail scroll" data-mail={profile.email}>
+                      <div class="mail-top"><h2 class="large-title">New Message</h2><button type="submit" class="send" aria-label="Continue in your mail app"><Glyph n="up" /></button></div>
+                      <p class="mail-line"><span>To:</span><b class="token">{profile.name}</b></p>
+                      <label class="mail-line"><span>Subject:</span><input name="subject" type="text" autocomplete="off" /></label>
+                      <textarea name="body" aria-label="Message" placeholder="Tell me about your project"></textarea>
+                      <p class="demo-note">The arrow opens your own mail app with this filled in, addressed to {profile.email}.</p>
+                    </form>
+                  )}
+
+                  {a.id === 'browser' && (
+                    <div class="browser">
+                      <iframe title="The regular version of this site" data-src="/" loading="lazy"></iframe>
+                      <div class="browser-bar glass">
+                        <button type="button" data-browser="back" aria-label="Back"><Glyph n="back" /></button>
+                        <span class="url"><Glyph n="lock" /><span data-url>paulcristian.ro</span></span>
+                        <button type="button" data-browser="reload" aria-label="Reload"><Glyph n="reload" /></button>
+                        <a href="/" target="_blank" aria-label="Open in a new tab" data-browser="out"><Glyph n="out" /></a>
+                      </div>
+                    </div>
+                  )}
+
+                  {a.id === 'tictactoe' && (
+                    <div class="scroll game">
+                      <h2 class="large-title">Tic Tac Toe</h2>
+                      <p class="game-state" role="status">Your move. You’re X.</p>
+                      <div class="board">{Array.from({ length: 9 }, (_, i) => <button type="button" data-sq={i} aria-label={`Square ${i + 1}`} />)}</div>
+                      <p class="score"><span>You <b data-score="x">0</b></span><span>Draws <b data-score="d">0</b></span><span>Computer <b data-score="o">0</b></span></p>
+                      <button type="button" class="btn" data-again>New game</button>
+                      <p class="demo-note">The computer can win but can’t be beaten, like in <a href="https://github.com/paulcristiann/tic-tac-toe" target="_blank" rel="noopener">my old command-line version</a>.</p>
+                    </div>
+                  )}
+
+                  {a.id === 'settings' && (
+                    <div class="scroll">
+                      <h2 class="large-title">Settings</h2>
+                      <div class="group"><button type="button" class="cell set-profile" data-open="about"><span class="avatar" aria-hidden="true">{initials}</span><span class="card-text"><strong>{profile.name}</strong><span>{profile.role}</span></span><Glyph n="chevron" /></button></div>
+                      <h3 class="group-label">Wallpaper</h3>
+                      <div class="wp-picker" role="group" aria-label="Wallpaper">
+                        {wallpapers.map((w) => <button type="button" data-set-wp={w.id}><Wallpaper only={w.id} /><span>{w.name}</span></button>)}
+                      </div>
+                      <h3 class="group-label">Display</h3>
+                      <div class="group">
+                        <div class="cell set-row"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance">{['auto', 'light', 'dark'].map((s) => <button type="button" data-set-scheme={s}>{s[0].toUpperCase() + s.slice(1)}</button>)}</div></div>
+                        <div class="cell set-row only-big"><span>Device</span><div class="seg" role="group" aria-label="Device"><button type="button" data-set-form="pad">iPad</button><button type="button" data-set-form="phone">iPhone</button></div></div>
+                        <label class="cell set-row"><span>Text size</span><input type="range" min="0.85" max="1.35" step="0.05" value="1" data-set-text /></label>
+                        <label class="cell set-row"><span>Reduce motion</span><input type="checkbox" class="switch" data-set-motion /></label>
+                      </div>
+                      <h3 class="group-label">Developer</h3>
+                      <div class="group"><label class="cell set-row"><span>Jailbreak this device</span><input type="checkbox" class="switch" data-set-jailbreak /></label></div>
+                      <p class="group-note">Then try opening Security.</p>
+                      <h3 class="group-label">About</h3>
+                      <dl class="group facts">
+                        <div class="cell"><dt>Name</dt><dd>{profile.name}</dd></div>
+                        <div class="cell"><dt>Model</dt><dd>{profile.role}</dd></div>
+                        <div class="cell"><dt>Region</dt><dd>{profile.location}</dd></div>
+                      </dl>
+                      <div class="group"><button type="button" class="cell danger" data-reset>Reset home screen and settings</button></div>
+                      <p class="group-note">A fan-made homage to iOS and iPadOS, built with HTML and CSS. Not affiliated with Apple. <a href="/">Go to the regular site</a></p>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <span class="win-zoom" aria-hidden="true"><AppIcon id={a.id} /></span>
+              <button type="button" class="win-shield" aria-label={`Switch to ${a.name}`} tabindex="-1" />
+              <span class="win-resize" aria-hidden="true" />
+            </section>
+          ))
+        }
+      </div>
+      <p id="switcher-empty">No open apps</p>
+
+      <nav id="dock" class="glass" aria-label="Dock">
+        {
+          dock.map((id) => (
+            <button type="button" class="app-btn" data-open={id} aria-label={labelOf(id)}>
+              <AppIcon id={id} /><span class="tip" aria-hidden="true">{labelOf(id)}</span>
+            </button>
+          ))
+        }
+        <span class="dock-sep"></span>
+        <span id="dock-recents"></span>
+      </nav>
+
+      <button type="button" id="homebar" aria-label="Go to home screen"><i></i></button>
+
+      <!-- Folder -->
+      <div id="folder" class="layer" role="dialog" aria-label="Client teams" hidden>
+        <h2>Client teams</h2>
+        <div class="folder-box glass">
+          {clients.map((x) => (
+            <a class="app-btn" href={x.href} target="_blank" rel="noopener" title={x.descriptor}>
+              <AppIcon id={x.name} /><span class="app-label">{x.label}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div id="spotlight" class="layer" role="dialog" aria-label="Search" hidden>
+        <div class="spot-field glass"><Glyph n="search" /><input type="search" placeholder="Search my work" aria-label="Search my work" autocomplete="off" spellcheck="false" enterkeyhint="go" /></div>
+        <ul class="spot-results"></ul>
+      </div>
+      <div id="icon-bank" hidden>{[...apps.map((a) => a.id), ...clients.map((x) => x.name)].map((id) => <span data-icon={id}><AppIcon id={id} /></span>)}</div>
+
+      <!-- Control Center -->
+      <div id="control" class="layer" role="dialog" aria-label="Control Center" hidden>
+        <div class="cc-grid">
+          <div class="cc-box cc-quad glass">
+            <button type="button" data-cc="airplane" aria-pressed="false" aria-label="Airplane mode"><Glyph n="plane" /></button>
+            <button type="button" data-cc="dnd" aria-pressed="false" aria-label="Silence notifications"><Glyph n="bell" /></button>
+            <button type="button" data-cc="dark" aria-pressed="false" aria-label="Dark mode"><Glyph n="moon" /></button>
+            <button type="button" data-cc="wallpaper" aria-label="Next wallpaper"><Glyph n="photo" /></button>
+          </div>
+          <button type="button" class="cc-box cc-wide glass" data-open="projects">
+            <span class="cc-now">Now</span><strong>{jobs[0].role}</strong><span>{jobs[0].short}</span>
+          </button>
+          <label class="cc-slider glass"><input type="range" min="35" max="100" value="100" data-cc-bright aria-label="Brightness" /><Glyph n="sun" /></label>
+          <label class="cc-slider glass"><input type="range" min="0.85" max="1.35" step="0.05" value="1" data-set-text aria-label="Text size" /><Glyph n="text" /></label>
+          <button type="button" class="cc-round glass" data-open="mail" aria-label="Write an email"><Glyph n="mail" /></button>
+          <a class="cc-round glass" href={whatsapp} target="_blank" rel="noopener" aria-label="WhatsApp"><Glyph n="bubble" /></a>
+          <button type="button" class="cc-round glass only-big" data-cc="form" aria-label="Switch between iPad and iPhone"><Glyph n="tablet" /></button>
+          <button type="button" class="cc-round glass" data-cc="lock" aria-label="Lock"><Glyph n="lock" /></button>
+        </div>
+      </div>
+
+      <!-- Lock screen, also Notification Center -->
+      <section id="lock" aria-label="Lock screen">
+        <div class="lock-bg" aria-hidden="true"><Wallpaper /></div>
+        <div class="lock-clock"><p class="lock-date" data-date></p><p class="lock-time" data-time></p></div>
+        <div class="lock-fg" aria-hidden="true"><Wallpaper /></div>
+        <ul class="notices">
+          {notices.map((n, i) => (
+            <li style={`--i:${i}`}>
+              <button type="button" class="notice glass" data-open={n.app}>
+                <AppIcon id={n.app} /><span><strong>{n.title}</strong><span>{n.body}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div class="lock-foot">
+          <button type="button" class="cc-round glass" id="torch" aria-pressed="false" aria-label="Torch"><Glyph n="torch" /></button>
+          <button type="button" id="unlock"><span class="u-touch">Swipe up to open</span><span class="u-mouse">Click to open</span></button>
+          <button type="button" class="cc-round glass" id="lock-search" aria-label="Search"><Glyph n="search" /></button>
+        </div>
+      </section>
+      <div id="torchlight" aria-hidden="true"></div>
+
+      <div id="island" aria-hidden="true">
+        <svg viewBox="0 0 60 60"><path class="f-corners" d="M6 18v-5a7 7 0 0 1 7-7h5M42 6h5a7 7 0 0 1 7 7v5M54 42v5a7 7 0 0 1-7 7h-5M18 54h-5a7 7 0 0 1-7-7v-5" /><path class="f-face" d="M21 22v5M39 22v5M31 22v9c0 1.500-1 2.500-2.500 2.500M20 40c5 5 15 5 20 0" /><path class="f-ok" d="m17 31 9 9 18-20" /></svg>
+      </div>
+
+      <div id="status">
+        <button type="button" id="st-left" aria-label="Lock screen and notifications"><span data-time></span><span class="st-date" data-date></span></button>
+        <button type="button" id="st-right" aria-label="Control Center">
+          <svg class="st-air" viewBox="0 0 24 24"><path d="M12 3c.9 0 1.500 1 1.500 2.500V9l7 4.500v2l-7-2V18l2 1.700V21L12 20l-3.500 1v-1.300l2-1.700v-4.500l-7 2v-2l7-4.500V5.500C10.500 4 11.100 3 12 3Z" /></svg>
+          <svg class="st-sig" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.500" width="3" height="6.500" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+          <svg class="st-wifi" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"><path d="M1.200 4.400a10.500 10.500 0 0 1 14.600 0M4 7.300a6.500 6.500 0 0 1 9 0" /><circle cx="8.500" cy="10.300" r=".7" fill="currentColor" /></svg>
+          <svg class="st-bat" viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.600" fill="none" stroke="currentColor" stroke-opacity=".45" /><rect x="2" y="2" width="19" height="8" rx="2.200" /><path d="M24 4v4c1.200-.4 1.800-1.200 1.800-2S25.200 4.400 24 4Z" fill-opacity=".5" /></svg>
+        </button>
+      </div>
+
+      <button type="button" id="banner" class="glass" hidden><span class="banner-ic"></span><span><strong></strong><span class="banner-text"></span></span></button>
+      <div id="menu" class="glass" role="menu" hidden></div>
+      <div id="dim" aria-hidden="true"></div>
+      <p id="live" class="sr-only" role="status"></p>
+    </main>
+
+    <script is:inline type="application/json" id="index" set:html={JSON.stringify(searchIndex).replace(/</g, '\\u003c')} />
+    <script is:inline type="application/json" id="links" set:html={JSON.stringify(Object.fromEntries(caseStudies.map((c) => [c.slug, { url: c.url, label: c.visit.cta }])))} />
+    <script>
+      import '../ios/shell';
+    </script>
+  </body>
+</html>

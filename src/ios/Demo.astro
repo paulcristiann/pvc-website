@@ -1,0 +1,89 @@
+---
+// One small toy per case study, each acting out something the case study
+// says. They run only in the page: nothing is sent or stored.
+import Wallpaper from './Wallpaper.astro';
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const slots = ['09:00', '09:30', '10:00', '11:30', '14:00', '15:30'];
+const edits = [
+  { id: 'none', label: 'Original' },
+  { id: 'night', label: 'Make it night' },
+  { id: 'golden', label: 'Golden hour' },
+  { id: 'poster', label: 'Vintage poster' },
+  { id: 'pencil', label: 'Pencil sketch' },
+];
+---
+
+{
+  slug === 'cursuri-ici' && (
+    <div class="demo" data-demo="sign">
+      <h2 class="large-title">Sign on screen</h2>
+      <p class="demo-lead">Official forms are signed on screen and delivered as finished PDFs. Try the signing part.</p>
+      <div class="form-paper">
+        <p class="form-title">Enrollment form <span>sample</span></p>
+        <div class="form-line" style="width:72%" />
+        <div class="form-line" style="width:88%" />
+        <div class="form-line" style="width:54%" />
+        <canvas class="sign-pad" aria-label="Signature area. Draw with a finger or mouse." />
+        <p class="form-hint">Sign above the line</p>
+        <div class="stamp" aria-hidden="true">Signed</div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-sign-done disabled>Sign form</button>
+        <button type="button" class="btn btn-soft" data-sign-clear>Clear</button>
+      </div>
+      <p class="demo-note" role="status">Your signature stays in this page.</p>
+    </div>
+  )
+}
+{
+  slug === 'wecare' && (
+    <div class="demo" data-demo="booking">
+      <h2 class="large-title">Try to double-book</h2>
+      <p class="demo-lead">Pick a time. A second pet owner will go for the same one at the same moment.</p>
+      <div class="slots" role="group" aria-label="Available times">
+        {slots.map((s) => <button type="button" data-slot={s}>{s}</button>)}
+      </div>
+      <ul class="group race" aria-live="polite">
+        <li class="cell" data-racer="you"><span class="pet">Your pet</span><span class="race-state">Pick a time</span></li>
+        <li class="cell" data-racer="other"><span class="pet">Someone else’s cat</span><span class="race-state">Waiting for you</span></li>
+      </ul>
+      <p class="demo-note">A pretend schedule. For a real visit, use wecarecompany.ro.</p>
+    </div>
+  )
+}
+{
+  slug === 'ai-filter' && (
+    <div class="demo" data-demo="filter">
+      <h2 class="large-title">Describe the change</h2>
+      <div class="photo" data-look="none">
+        <Wallpaper only="carpati" />
+        <div class="photo-busy" aria-hidden="true" />
+      </div>
+      <div class="chips" role="group" aria-label="Suggested edits">
+        {edits.map((e, i) => <button type="button" data-look={e.id} aria-pressed={i === 0 ? 'true' : 'false'}>{e.label}</button>)}
+      </div>
+      <p class="demo-note">A stand-in made of colour filters. The real app uses generative AI on your own photos.</p>
+    </div>
+  )
+}
+{
+  slug === 'nearby' && (
+    <div class="demo" data-demo="mesh">
+      <h2 class="large-title">Phone to phone</h2>
+      <p class="demo-lead">No internet, no server in the middle. Send something across.</p>
+      <div class="mesh">
+        <div class="mini" data-side="a"><p>You</p><ul aria-live="polite" /></div>
+        <div class="hop" aria-hidden="true"><i /><i /><i /></div>
+        <div class="mini" data-side="b"><p>Friend, seat 14C</p><ul /></div>
+      </div>
+      <form class="mesh-form">
+        <input type="text" maxlength="40" aria-label="Message" placeholder="Message" autocomplete="off" enterkeyhint="send" />
+        <button type="submit" class="btn">Send</button>
+      </form>
+      <p class="demo-note">Both phones are pretend. Turn on airplane mode in Control Center and it still works.</p>
+    </div>
+  )
+}
